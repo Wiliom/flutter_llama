@@ -10,7 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_llama: ^1.1.2
+  flutter_llama:
+    path: ./flutter_llama_local
   http: ^1.2.0
   uuid: ^4.2.1
   provider: ^6.1.1
