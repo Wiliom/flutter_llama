@@ -4,10 +4,10 @@ import '../models/chat_message.dart';
 import '../models/conversation_state.dart';
 import '../services/orchestrator_service.dart';
 import '../services/mcp_client_service.dart';
+import '../services/llama_service.dart';
 import '../widgets/chat_bubble.dart';
 import '../widgets/tool_indicator.dart';
 import '../widgets/connection_status.dart';
-import 'settings_screen.dart';
 
 /// Main chat screen with three visual states: Thinking, Acting, Answering.
 class ChatScreen extends StatefulWidget {
@@ -46,6 +46,20 @@ class _ChatScreenState extends State<ChatScreen> {
     final text = _inputController.text.trim();
     if (text.isEmpty) return;
 
+    final llamaService = context.read<LlamaService>();
+    if (!llamaService.isModelLoaded) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('No model loaded. Please load a model in Settings first.'),
+          action: SnackBarAction(
+            label: 'Settings',
+            onPressed: () => Navigator.pushNamed(context, '/settings'),
+          ),
+        ),
+      );
+      return;
+    }
+
     final orchestrator = context.read<OrchestratorService>();
     if (orchestrator.state != OrchestratorState.idle) return;
 
@@ -55,22 +69,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _openSettings() {
-    final mcpClient = context.read<McpClientService>();
-
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => SettingsScreen(
-          mcpServerUrl: mcpClient.serverUrl,
-          modelPath: '', // Managed at app level
-          isModelLoaded: true,
-          isConnected:
-              mcpClient.connectionState == McpConnectionState.connected,
-          onSave: (url, modelPath) {
-            // Settings changes are handled at the app level
-          },
-        ),
-      ),
-    );
+    Navigator.pushNamed(context, '/settings');
   }
 
   @override
