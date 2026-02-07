@@ -26,6 +26,7 @@ class _FlutterLlamaMcpAppState extends State<FlutterLlamaMcpApp> {
   OrchestratorService? _orchestrator;
 
   String _mcpServerUrl = 'http://localhost:3000/mcp';
+  String _mcpApiKey = '';
   String _modelPath = '';
   bool _isInitializing = true;
   String? _initError;
@@ -42,6 +43,7 @@ class _FlutterLlamaMcpAppState extends State<FlutterLlamaMcpApp> {
       final prefs = await SharedPreferences.getInstance();
       _mcpServerUrl =
           prefs.getString('mcp_server_url') ?? 'http://localhost:3000/mcp';
+      _mcpApiKey = prefs.getString('mcp_api_key') ?? '';
       _modelPath = prefs.getString('model_path') ?? '';
 
       _initializeServices();
@@ -70,29 +72,39 @@ class _FlutterLlamaMcpAppState extends State<FlutterLlamaMcpApp> {
     // Dispose old instances
     _mcpClient?.dispose();
 
-    _mcpClient = McpClientService(serverUrl: _mcpServerUrl);
+    _mcpClient = McpClientService(
+      serverUrl: _mcpServerUrl,
+      apiKey: _mcpApiKey.isEmpty ? null : _mcpApiKey,
+    );
     _orchestrator = OrchestratorService(
       llamaService: _llamaService,
       mcpClient: _mcpClient!,
     );
 
     // Auto-connect to MCP server
-    _mcpClient!.connect().catchError((e) {
-      print('MCP connection failed: $e');
-    });
+    unawaited(() async {
+      try {
+        await _mcpClient!.connect();
+      } catch (e) {
+        print('MCP connection failed: $e');
+      }
+    }());
   }
 
-  Future<void> _onSettingsSaved(String mcpUrl, String modelPath) async {
+  Future<void> _onSettingsSaved(
+      String mcpUrl, String? mcpApiKey, String modelPath) async {
     final urlChanged = mcpUrl != _mcpServerUrl;
+    final apiKeyChanged = (mcpApiKey ?? '') != _mcpApiKey;
     final modelChanged = modelPath != _modelPath;
 
     setState(() {
       _mcpServerUrl = mcpUrl;
+      _mcpApiKey = mcpApiKey ?? '';
       _modelPath = modelPath;
     });
 
-    // Re-initialize MCP client if URL changed
-    if (urlChanged) {
+    // Re-initialize MCP client if URL or API key changed
+    if (urlChanged || apiKeyChanged) {
       _initializeServices();
     }
 
@@ -168,6 +180,7 @@ class _FlutterLlamaMcpAppState extends State<FlutterLlamaMcpApp> {
         routes: {
           '/settings': (context) => SettingsScreen(
                 mcpServerUrl: _mcpServerUrl,
+                mcpApiKey: _mcpApiKey,
                 modelPath: _modelPath,
                 isModelLoaded: _llamaService.isModelLoaded,
                 isConnected: _mcpClient?.connectionState ==

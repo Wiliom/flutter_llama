@@ -14,6 +14,7 @@ import '../models/conversation_state.dart';
 /// 4. Manage SSE connection for server notifications
 class McpClientService {
   final String serverUrl;
+  final String? apiKey;
   final http.Client _httpClient;
   final Uuid _uuid = const Uuid();
 
@@ -31,6 +32,7 @@ class McpClientService {
 
   McpClientService({
     required this.serverUrl,
+    this.apiKey,
     http.Client? httpClient,
   }) : _httpClient = httpClient ?? http.Client();
 
@@ -159,6 +161,9 @@ class McpClientService {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
+    if (apiKey != null && apiKey!.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $apiKey';
+    }
     if (_sessionId != null) {
       headers['Mcp-Session-Id'] = _sessionId!;
     }
@@ -192,6 +197,9 @@ class McpClientService {
     final headers = <String, String>{
       'Content-Type': 'application/json',
     };
+    if (apiKey != null && apiKey!.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $apiKey';
+    }
     if (_sessionId != null) {
       headers['Mcp-Session-Id'] = _sessionId!;
     }
@@ -210,6 +218,9 @@ class McpClientService {
     final uri = Uri.parse(serverUrl);
     final request = http.Request('GET', uri);
     request.headers['Accept'] = 'text/event-stream';
+    if (apiKey != null && apiKey!.isNotEmpty) {
+      request.headers['Authorization'] = 'Bearer $apiKey';
+    }
     if (_sessionId != null) {
       request.headers['Mcp-Session-Id'] = _sessionId!;
     }

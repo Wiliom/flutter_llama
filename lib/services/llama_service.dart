@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:llama_cpp_dart/llama_cpp_dart.dart';
 
 /// Wraps the llama_cpp_dart package for LLM inference.
@@ -22,6 +23,13 @@ class LlamaService {
     int nThreads = 4,
     int batchSize = 512,
   }) async {
+    // Set library path for iOS if not already set
+    if (Platform.isIOS && Llama.libraryPath == null) {
+      // Direct library path for iOS framework
+      Llama.libraryPath = 'Llama.framework/llama';
+      print('Setting Llama.libraryPath to: ${Llama.libraryPath}');
+    }
+
     // Unload existing model if any
     if (_isModelLoaded) {
       await unloadModel();

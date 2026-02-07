@@ -5,14 +5,16 @@ import 'package:file_picker/file_picker.dart';
 /// Settings screen for configuring the MCP server URL and model path.
 class SettingsScreen extends StatefulWidget {
   final String mcpServerUrl;
+  final String? mcpApiKey;
   final String modelPath;
   final bool isModelLoaded;
   final bool isConnected;
-  final Function(String mcpUrl, String modelPath) onSave;
+  final Function(String mcpUrl, String? mcpApiKey, String modelPath) onSave;
 
   const SettingsScreen({
     super.key,
     required this.mcpServerUrl,
+    this.mcpApiKey,
     required this.modelPath,
     required this.isModelLoaded,
     required this.isConnected,
@@ -25,18 +27,21 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late TextEditingController _mcpUrlController;
+  late TextEditingController _mcpApiKeyController;
   late TextEditingController _modelPathController;
 
   @override
   void initState() {
     super.initState();
     _mcpUrlController = TextEditingController(text: widget.mcpServerUrl);
+    _mcpApiKeyController = TextEditingController(text: widget.mcpApiKey);
     _modelPathController = TextEditingController(text: widget.modelPath);
   }
 
   @override
   void dispose() {
     _mcpUrlController.dispose();
+    _mcpApiKeyController.dispose();
     _modelPathController.dispose();
     super.dispose();
   }
@@ -57,9 +62,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('mcp_server_url', _mcpUrlController.text);
+    await prefs.setString('mcp_api_key', _mcpApiKeyController.text);
     await prefs.setString('model_path', _modelPathController.text);
 
-    widget.onSave(_mcpUrlController.text, _modelPathController.text);
+    widget.onSave(
+      _mcpUrlController.text,
+      _mcpApiKeyController.text.isEmpty ? null : _mcpApiKeyController.text,
+      _modelPathController.text,
+    );
 
     if (mounted) {
       Navigator.of(context).pop();
@@ -138,6 +148,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   : null,
             ),
             keyboardType: TextInputType.url,
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _mcpApiKeyController,
+            decoration: const InputDecoration(
+              labelText: 'API Key / Token (Optional)',
+              hintText: 'Enter your API key or token',
+              border: OutlineInputBorder(),
+            ),
+            obscureText: true,
           ),
           const SizedBox(height: 8),
           Text(
