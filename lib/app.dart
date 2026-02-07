@@ -46,6 +46,15 @@ class _FlutterLlamaMcpAppState extends State<FlutterLlamaMcpApp> {
 
       _initializeServices();
 
+      // Auto-load model if a saved path exists
+      if (_modelPath.isNotEmpty) {
+        try {
+          await _llamaService.loadModel(modelPath: _modelPath);
+        } catch (e) {
+          print('Failed to auto-load model: $e');
+        }
+      }
+
       setState(() {
         _isInitializing = false;
       });
